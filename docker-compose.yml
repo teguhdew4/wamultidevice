@@ -1,0 +1,62 @@
+version: '3.8'
+
+services:
+  # WhatsApp Gateway
+  gateway:
+    build: .
+    container_name: whatsapp-gateway
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - MONGODB_URI=mongodb://mongo:27017/whatsapp-gateway
+      - AUTH_ENABLED=true
+      - JWT_SECRET=${JWT_SECRET:-your-super-secret-change-me}
+      - ADMIN_USERNAME=${ADMIN_USERNAME:-admin}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:-admin123}
+      - API_KEY=${API_KEY:-}
+      - IP_WHITELIST=${IP_WHITELIST:-}
+    volumes:
+      - ./sessions:/app/sessions
+    depends_on:
+      - mongo
+    networks:
+      - gateway-network
+
+  # MongoDB Database
+  mongo:
+    image: mongo:7
+    container_name: whatsapp-mongo
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+    networks:
+      - gateway-network
+
+  # MongoDB Express (Optional - Web UI for MongoDB)
+  mongo-express:
+    image: mongo-express
+    container_name: whatsapp-mongo-express
+    restart: unless-stopped
+    ports:
+      - "8081:8081"
+    environment:
+      - ME_CONFIG_MONGODB_SERVER=mongo
+      - ME_CONFIG_BASICAUTH_USERNAME=${MONGO_EXPRESS_USER:-admin}
+      - ME_CONFIG_BASICAUTH_PASSWORD=${MONGO_EXPRESS_PASS:-admin123}
+    depends_on:
+      - mongo
+    networks:
+      - gateway-network
+
+volumes:
+  mongo-data:
+
+
+networks:
+  gateway-network:
+    driver: bridge

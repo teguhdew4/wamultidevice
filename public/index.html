@@ -1,0 +1,1506 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WhatsApp Gateway Dashboard</title>
+  <link rel="stylesheet" href="/css/styles.css">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Fira+Code:wght@400;500&display=swap"
+    rel="stylesheet">
+  <script src="https://cdn.socket.io/4.7.4/socket.io.min.js"></script>
+</head>
+
+<body>
+  <div class="app">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="logo">
+        <div class="logo-icon">📱</div>
+        <h1>WA Gateway</h1>
+      </div>
+      <nav class="nav">
+        <a href="#" class="nav-item active" data-section="sessions">
+          <span class="nav-icon">📋</span>
+          Sessions
+        </a>
+        <a href="#" class="nav-item" data-section="contacts">
+          <span class="nav-icon">👥</span>
+          Contacts
+        </a>
+        <a href="#" class="nav-item" data-section="messages">
+          <span class="nav-icon">💬</span>
+          Send Message
+        </a>
+        <a href="#" class="nav-item" data-section="automation">
+          <span class="nav-icon">🤖</span>
+          Automation
+        </a>
+        <a href="#" class="nav-item" data-section="settings">
+          <span class="nav-icon">⚙️</span>
+          Settings
+        </a>
+        <a href="#" class="nav-item" data-section="api-docs">
+          <span class="nav-icon">📚</span>
+          API Docs
+        </a>
+        <a href="#" class="nav-item" data-section="reports">
+          <span class="nav-icon">📈</span>
+          Reports
+        </a>
+        <a href="#" class="nav-item" data-section="logs">
+          <span class="nav-icon">📊</span>
+          Event Logs
+        </a>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="user-info">
+          <span class="user-icon">👤</span>
+          <span id="userDisplay">Admin</span>
+          <button class="btn-logout" onclick="logout()" title="Logout">
+            🚪
+          </button>
+        </div>
+        <div class="status-indicator">
+          <span class="status-dot" id="wsStatus"></span>
+          <span id="wsStatusText">Connecting...</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main">
+      <!-- Header -->
+      <header class="header">
+        <h2 id="pageTitle">Sessions</h2>
+        <div class="header-actions">
+          <button class="btn btn-primary" id="createSessionBtn">
+            <span>+ New Session</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Sessions Section -->
+      <section class="section" id="sessionsSection">
+        <div class="card">
+          <div class="card-header">
+            <h3>Active Sessions</h3>
+            <button class="btn btn-ghost" id="refreshSessions">🔄 Refresh</button>
+          </div>
+          <div class="sessions-grid" id="sessionsList">
+            <div class="empty-state">
+              <span class="empty-icon">📵</span>
+              <p>No active sessions</p>
+              <small>Click "New Session" to get started</small>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Contacts Section -->
+      <section class="section hidden" id="contactsSection">
+        <div class="contacts-layout">
+          <!-- Groups Sidebar -->
+          <div class="groups-sidebar">
+            <div class="groups-header">
+              <h4>Groups</h4>
+              <button class="btn btn-ghost btn-sm" id="addGroupBtn" title="Add Group">➕</button>
+            </div>
+            <div class="groups-list" id="groupsList">
+              <div class="group-item active" data-group="">
+                <span class="group-icon">👥</span>
+                <span class="group-name">All Contacts</span>
+                <span class="group-count" id="allContactsCount">0</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Contacts Main -->
+          <div class="contacts-main">
+            <div class="contacts-toolbar">
+              <div class="search-box">
+                <input type="text" id="contactSearch" placeholder="Search contacts...">
+              </div>
+              <div class="toolbar-actions">
+                <button class="btn btn-secondary" id="importContactsBtn">
+                  📥 Import
+                </button>
+                <button class="btn btn-secondary" id="exportContactsBtn">
+                  📤 Export
+                </button>
+                <button class="btn btn-primary" id="addContactBtn">
+                  ➕ Add Contact
+                </button>
+              </div>
+            </div>
+
+            <div class="contacts-table-wrapper">
+              <table class="contacts-table" id="contactsTable">
+                <thead>
+                  <tr>
+                    <th><input type="checkbox" id="selectAllContacts"></th>
+                    <th>Name</th>
+                    <th>Phone</th>
+                    <th>Email</th>
+                    <th>Company</th>
+                    <th>Groups</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="contactsTableBody">
+                  <tr class="empty-row">
+                    <td colspan="7">
+                      <div class="empty-state">
+                        <span class="empty-icon">👥</span>
+                        <p>No contacts yet</p>
+                        <small>Add contacts or import from CSV/Excel</small>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="contacts-pagination" id="contactsPagination">
+              <span class="pagination-info">Showing 0 of 0 contacts</span>
+              <div class="pagination-controls">
+                <button class="btn btn-ghost btn-sm" id="prevPageBtn" disabled>← Prev</button>
+                <button class="btn btn-ghost btn-sm" id="nextPageBtn" disabled>Next →</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Messages Section -->
+      <section class="section hidden" id="messagesSection">
+        <div class="card">
+          <div class="card-header">
+            <h3>Send Message</h3>
+          </div>
+          <form id="messageForm" class="form">
+            <div class="form-group">
+              <label for="msgSession">Session</label>
+              <select id="msgSession" required>
+                <option value="">Select session...</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="msgTo">Phone Number</label>
+              <input type="text" id="msgTo" placeholder="628xxxxxxxxxx" required>
+            </div>
+            <div class="form-group">
+              <label for="msgType">Message Type</label>
+              <select id="msgType">
+                <option value="text">Text</option>
+                <option value="image">Image URL</option>
+                <option value="document">Document URL</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="msgContent">Message</label>
+              <textarea id="msgContent" rows="4" placeholder="Type your message..." required></textarea>
+            </div>
+            <div class="form-group hidden" id="mediaUrlGroup">
+              <label for="mediaUrl">Media URL</label>
+              <input type="url" id="mediaUrl" placeholder="https://...">
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">
+              Send Message
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- Automation Section -->
+      <section class="section hidden" id="automationSection">
+        <!-- Tabs -->
+        <div class="automation-tabs">
+          <button class="tab-btn active" data-tab="autoReply">🔄 Auto Reply</button>
+          <button class="tab-btn" data-tab="chatbot">🤖 Chatbot</button>
+          <button class="tab-btn" data-tab="scheduled">📅 Scheduled</button>
+          <button class="tab-btn" data-tab="webhooks">🔗 Webhooks</button>
+          <button class="tab-btn" data-tab="bulk">📨 Bulk Send</button>
+        </div>
+
+        <!-- Auto Reply Tab -->
+        <div class="tab-content active" id="autoReplyTab">
+          <div class="card">
+            <div class="card-header">
+              <h3>Auto Reply Rules</h3>
+              <button class="btn btn-primary" id="addAutoReplyBtn">➕ Add Rule</button>
+            </div>
+            <div class="card-body">
+              <table class="data-table" id="autoReplyTable">
+                <thead>
+                  <tr>
+                    <th>Status</th>
+                    <th>Name</th>
+                    <th>Keyword</th>
+                    <th>Match Type</th>
+                    <th>Response</th>
+                    <th>Triggers</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="autoReplyTableBody">
+                  <tr class="empty-row">
+                    <td colspan="7">
+                      <div class="empty-state">
+                        <span class="empty-icon">🔄</span>
+                        <p>No auto-reply rules yet</p>
+                        <small>Click "Add Rule" to create your first auto-reply</small>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Chatbot Tab -->
+        <div class="tab-content" id="chatbotTab">
+          <div class="card">
+            <div class="card-header">
+              <h3>Chatbot Flows</h3>
+              <button class="btn btn-primary" id="addChatFlowBtn">➕ New Flow</button>
+            </div>
+            <div class="card-body">
+              <div class="empty-state">
+                <span class="empty-icon">🤖</span>
+                <p>Chatbot Builder</p>
+                <small>Create interactive conversation flows</small>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Scheduled Tab -->
+        <div class="tab-content" id="scheduledTab">
+          <div class="card">
+            <div class="card-header">
+              <h3>Scheduled Messages</h3>
+              <button class="btn btn-primary" id="addScheduledBtn">➕ Schedule Message</button>
+            </div>
+            <div class="card-body">
+              <div class="empty-state">
+                <span class="empty-icon">📅</span>
+                <p>Message Scheduling</p>
+                <small>Schedule messages to be sent at specific times</small>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Webhooks Tab -->
+        <div class="tab-content" id="webhooksTab">
+          <div class="card">
+            <div class="card-header">
+              <h3>Webhook Endpoints</h3>
+              <button class="btn btn-primary" id="addWebhookBtn">➕ Add Webhook</button>
+            </div>
+            <div class="card-body">
+              <table class="data-table" id="webhookTable">
+                <thead>
+                  <tr>
+                    <th>Status</th>
+                    <th>Name</th>
+                    <th>URL</th>
+                    <th>Events</th>
+                    <th>Stats</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="webhookTableBody">
+                  <tr class="empty-row">
+                    <td colspan="6">
+                      <div class="empty-state">
+                        <span class="empty-icon">🔗</span>
+                        <p>No webhooks configured</p>
+                        <small>Add webhooks to receive message notifications</small>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bulk Send Tab -->
+        <div class="tab-content" id="bulkTab">
+          <div class="bulk-layout">
+            <!-- Template Editor -->
+            <div class="card">
+              <div class="card-header">
+                <h3>📝 Message Template</h3>
+              </div>
+              <div class="card-body">
+                <div class="form-group">
+                  <label>Session</label>
+                  <select id="bulkSessionSelect" class="form-control">
+                    <option value="">Select session...</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>Template</label>
+                  <textarea id="bulkTemplate" rows="4"
+                    placeholder="Halo {nama}, tagihan Anda adalah {nominal}"></textarea>
+                  <small>Use {variableName} for personalization</small>
+                </div>
+                <div class="form-group">
+                  <label>Preview</label>
+                  <div class="preview-box" id="bulkPreview">
+                    <em>Enter template above...</em>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Recipients -->
+            <div class="card">
+              <div class="card-header">
+                <h3>👥 Recipients</h3>
+                <span class="recipient-count" id="recipientCount">0 recipients</span>
+              </div>
+              <div class="card-body">
+                <div class="form-group">
+                  <label>Add recipients (one per line: phone,var1,var2,...)</label>
+                  <textarea id="bulkRecipients" rows="6" placeholder="628111111111,John,100000
+628222222222,Jane,200000"></textarea>
+                </div>
+                <div class="form-group">
+                  <label>Variable Names (comma separated)</label>
+                  <input type="text" id="bulkVariables" placeholder="nama,nominal">
+                </div>
+                <button class="btn btn-primary btn-block" id="sendBulkBtn">
+                  📨 Send Bulk Messages
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Reports Section -->
+      <section class="section hidden" id="reportsSection">
+        <!-- Summary Cards -->
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-icon">📨</div>
+            <div class="stat-info">
+              <span class="stat-value" id="statTotalMessages">0</span>
+              <span class="stat-label">Total Messages</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">📅</div>
+            <div class="stat-info">
+              <span class="stat-value" id="statTodayMessages">0</span>
+              <span class="stat-label">Today</span>
+            </div>
+          </div>
+          <div class="stat-card incoming">
+            <div class="stat-icon">📥</div>
+            <div class="stat-info">
+              <span class="stat-value" id="statIncoming">0</span>
+              <span class="stat-label">Incoming</span>
+            </div>
+          </div>
+          <div class="stat-card outgoing">
+            <div class="stat-icon">📤</div>
+            <div class="stat-info">
+              <span class="stat-value" id="statOutgoing">0</span>
+              <span class="stat-label">Outgoing</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Charts Row -->
+        <div class="reports-row">
+          <!-- Daily Traffic Chart -->
+          <div class="card">
+            <div class="card-header">
+              <h3>📊 Daily Traffic (Last 14 Days)</h3>
+            </div>
+            <div class="card-body">
+              <div class="chart-container" id="dailyChart">
+                <div class="chart-bars" id="dailyChartBars"></div>
+                <div class="chart-legend">
+                  <span class="legend-item incoming">📥 Incoming</span>
+                  <span class="legend-item outgoing">📤 Outgoing</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Top Contacts -->
+          <div class="card">
+            <div class="card-header">
+              <h3>👥 Top Contacts</h3>
+            </div>
+            <div class="card-body">
+              <table class="data-table" id="topContactsTable">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Name</th>
+                    <th>Phone</th>
+                    <th>Messages</th>
+                  </tr>
+                </thead>
+                <tbody id="topContactsBody">
+                  <tr>
+                    <td colspan="4" class="empty-state">Loading...</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Message Types -->
+        <div class="card">
+          <div class="card-header">
+            <h3>📋 Message Types</h3>
+          </div>
+          <div class="card-body">
+            <div class="type-stats" id="messageTypeStats">
+              <div class="type-item">
+                <span class="type-icon">💬</span>
+                <span class="type-name">Text</span>
+                <span class="type-count" id="typeText">0</span>
+              </div>
+              <div class="type-item">
+                <span class="type-icon">🖼️</span>
+                <span class="type-name">Image</span>
+                <span class="type-count" id="typeImage">0</span>
+              </div>
+              <div class="type-item">
+                <span class="type-icon">📄</span>
+                <span class="type-name">Document</span>
+                <span class="type-count" id="typeDocument">0</span>
+              </div>
+              <div class="type-item">
+                <span class="type-icon">🎥</span>
+                <span class="type-name">Video</span>
+                <span class="type-count" id="typeVideo">0</span>
+              </div>
+              <div class="type-item">
+                <span class="type-icon">🎵</span>
+                <span class="type-name">Audio</span>
+                <span class="type-count" id="typeAudio">0</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Settings Section -->
+      <section class="section hidden" id="settingsSection">
+        <div class="settings-grid">
+          <!-- Delay Settings Card -->
+          <div class="card">
+            <div class="card-header">
+              <h3>⏱️ Delay Settings</h3>
+              <small>Anti-spam protection between messages</small>
+            </div>
+            <div class="card-body">
+              <div class="setting-item">
+                <div class="setting-info">
+                  <label>Enable Delay</label>
+                  <small>Add delay between message sending to avoid spam detection</small>
+                </div>
+                <label class="toggle">
+                  <input type="checkbox" id="delayEnabled" checked>
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+
+              <div class="setting-item">
+                <div class="setting-info">
+                  <label for="minDelay">Minimum Delay</label>
+                  <small>Minimum wait time before sending</small>
+                </div>
+                <div class="slider-group">
+                  <input type="range" id="minDelay" min="0" max="10000" step="500" value="1000">
+                  <span class="slider-value" id="minDelayValue">1.0s</span>
+                </div>
+              </div>
+
+              <div class="setting-item">
+                <div class="setting-info">
+                  <label for="maxDelay">Maximum Delay</label>
+                  <small>Maximum wait time (for random delay)</small>
+                </div>
+                <div class="slider-group">
+                  <input type="range" id="maxDelay" min="0" max="30000" step="500" value="3000">
+                  <span class="slider-value" id="maxDelayValue">3.0s</span>
+                </div>
+              </div>
+
+              <div class="setting-item">
+                <div class="setting-info">
+                  <label>Random Delay</label>
+                  <small>Randomize delay between min and max values</small>
+                </div>
+                <label class="toggle">
+                  <input type="checkbox" id="randomDelay" checked>
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+
+              <div class="setting-item">
+                <div class="setting-info">
+                  <label>Typing Indicator</label>
+                  <small>Show "typing..." before sending message</small>
+                </div>
+                <label class="toggle">
+                  <input type="checkbox" id="typingIndicator" checked>
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+
+              <button class="btn btn-primary btn-block" id="saveSettingsBtn">
+                💾 Save Settings
+              </button>
+            </div>
+          </div>
+
+          <!-- IP Whitelist Card -->
+          <div class="card">
+            <div class="card-header">
+              <h3>🔒 IP Whitelist</h3>
+              <span id="ipWhitelistStatus" class="status-badge inactive">Disabled</span>
+            </div>
+            <div class="card-body">
+              <div class="info-text">
+                <small>Restrict API access to specific IP addresses. Leave empty to allow all.</small>
+              </div>
+              <div class="ip-add-form">
+                <input type="text" id="newIpInput" placeholder="192.168.1.100 or 10.0.0.0/24">
+                <button class="btn btn-primary" id="addIpBtn">Add IP</button>
+              </div>
+              <div class="ip-list" id="ipWhitelistTable">
+                <div class="empty-state-small">No IPs in whitelist</div>
+              </div>
+              <div class="ip-actions">
+                <button class="btn btn-danger-outline" id="clearAllIpsBtn">Clear All</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Info Card -->
+          <div class="card">
+            <div class="card-header">
+              <h3>ℹ️ About Delay Settings</h3>
+            </div>
+            <div class="card-body">
+              <div class="info-block">
+                <h4>Why use delay?</h4>
+                <p>WhatsApp may detect and block numbers that send messages too quickly. Adding a delay between messages
+                  makes your sending pattern look more natural.</p>
+              </div>
+              <div class="info-block">
+                <h4>Recommended Settings</h4>
+                <ul>
+                  <li><strong>Min Delay:</strong> 1-2 seconds</li>
+                  <li><strong>Max Delay:</strong> 3-5 seconds</li>
+                  <li><strong>Random Delay:</strong> Enabled</li>
+                </ul>
+              </div>
+              <div class="info-block warning">
+                <h4>⚠️ Warning</h4>
+                <p>Even with delay settings, sending too many messages may still trigger WhatsApp's anti-spam system.
+                  Use responsibly.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- API Documentation Section -->
+      <section class="section hidden" id="api-docsSection">
+        <div class="api-docs">
+          <!-- Introduction -->
+          <div class="card mb-4">
+            <div class="card-header">
+              <h3>🚀 API Documentation</h3>
+            </div>
+            <div class="api-intro">
+              <p>Base URL: <code id="baseUrl">http://localhost:3000</code></p>
+              <p>All endpoints return JSON. Use <code>Content-Type: application/json</code> for POST requests.</p>
+              <div class="api-auth-info">
+                <h4>🔐 Authentication (Optional)</h4>
+                <p>When authentication is enabled, include one of:</p>
+                <ul>
+                  <li><code>Authorization: Bearer YOUR_TOKEN</code></li>
+                  <li><code>X-API-Key: YOUR_API_KEY</code></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sessions API -->
+          <div class="card mb-4">
+            <div class="card-header">
+              <h3>📋 Sessions</h3>
+            </div>
+            <div class="api-endpoints">
+
+              <!-- Create Session -->
+              <div class="api-endpoint">
+                <div class="endpoint-header" onclick="toggleEndpoint(this)">
+                  <span class="method post">POST</span>
+                  <span class="path">/api/session/create</span>
+                  <span class="desc">Create new WhatsApp session</span>
+                  <span class="toggle-icon">▼</span>
+                </div>
+                <div class="endpoint-body">
+                  <div class="code-block">
+                    <div class="code-header">
+                      <span>Request</span>
+                      <button class="copy-btn" onclick="copyCode(this)">📋 Copy</button>
+                    </div>
+                    <pre><code>curl -X POST http://localhost:3000/api/session/create \
+  -H "Content-Type: application/json" \
+  -d '{
+    "sessionId": "my-session"
+  }'</code></pre>
+                  </div>
+                  <div class="code-block">
+                    <div class="code-header">
+                      <span>Response</span>
+                    </div>
+                    <pre><code>{
+  "success": true,
+  "message": "Session created",
+  "sessionId": "my-session"
+}</code></pre>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Get Session -->
+              <div class="api-endpoint">
+                <div class="endpoint-header" onclick="toggleEndpoint(this)">
+                  <span class="method get">GET</span>
+                  <span class="path">/api/session/:id</span>
+                  <span class="desc">Get session status</span>
+                  <span class="toggle-icon">▼</span>
+                </div>
+                <div class="endpoint-body">
+                  <div class="code-block">
+                    <div class="code-header">
+                      <span>Request</span>
+                      <button class="copy-btn" onclick="copyCode(this)">📋 Copy</button>
+                    </div>
+                    <pre><code>curl http://localhost:3000/api/session/my-session</code></pre>
+                  </div>
+                  <div class="code-block">
+                    <div class="code-header">
+                      <span>Response</span>
+                    </div>
+                    <pre><code>{
+  "success": true,
+  "sessionId": "my-session",
+  "status": "connected",
+  "hasQr": false,
+  "qrCode": null
+}</code></pre>
+                  </div>
+                </div>
+              </div>
+
+              <!-- List Sessions -->
+              <div class="api-endpoint">
+                <div class="endpoint-header" onclick="toggleEndpoint(this)">
+                  <span class="method get">GET</span>
+                  <span class="path">/api/sessions</span>
+                  <span class="desc">List all sessions</span>
+                  <span class="toggle-icon">▼</span>
+                </div>
+                <div class="endpoint-body">
+                  <div class="code-block">
+                    <div class="code-header">
+                      <span>Request</span>
+                      <button class="copy-btn" onclick="copyCode(this)">📋 Copy</button>
+                    </div>
+                    <pre><code>curl http://localhost:3000/api/sessions</code></pre>
+                  </div>
+                  <div class="code-block">
+                    <div class="code-header">
+                      <span>Response</span>
+                    </div>
+                    <pre><code>{
+  "success": true,
+  "count": 2,
+  "sessions": [
+    { "sessionId": "session-1", "status": "connected", "hasQr": false },
+    { "sessionId": "session-2", "status": "waiting_qr", "hasQr": true }
+  ]
+}</code></pre>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Delete Session -->
+              <div class="api-endpoint">
+                <div class="endpoint-header" onclick="toggleEndpoint(this)">
+                  <span class="method delete">DELETE</span>
+                  <span class="path">/api/session/:id</span>
+                  <span class="desc">Delete session</span>
+                  <span class="toggle-icon">▼</span>
+                </div>
+                <div class="endpoint-body">
+                  <div class="code-block">
+                    <div class="code-header">
+                      <span>Request</span>
+                      <button class="copy-btn" onclick="copyCode(this)">📋 Copy</button>
+                    </div>
+                    <pre><code>curl -X DELETE http://localhost:3000/api/session/my-session</code></pre>
+                  </div>
+                  <div class="code-block">
+                    <div class="code-header">
+                      <span>Response</span>
+                    </div>
+                    <pre><code>{
+  "success": true,
+  "message": "Session deleted"
+}</code></pre>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- Messages API -->
+          <div class="card mb-4">
+            <div class="card-header">
+              <h3>💬 Messages</h3>
+            </div>
+            <div class="api-endpoints">
+
+              <!-- Send Text -->
+              <div class="api-endpoint">
+                <div class="endpoint-header" onclick="toggleEndpoint(this)">
+                  <span class="method post">POST</span>
+                  <span class="path">/api/message/send</span>
+                  <span class="desc">Send text message</span>
+                  <span class="toggle-icon">▼</span>
+                </div>
+                <div class="endpoint-body">
+                  <div class="code-block">
+                    <div class="code-header">
+                      <span>Request</span>
+                      <button class="copy-btn" onclick="copyCode(this)">📋 Copy</button>
+                    </div>
+                    <pre><code>curl -X POST http://localhost:3000/api/message/send \
+  -H "Content-Type: application/json" \
+  -d '{
+    "sessionId": "my-session",
+    "to": "628123456789",
+    "text": "Hello from WhatsApp Gateway!"
+  }'</code></pre>
+                  </div>
+                  <div class="code-block">
+                    <div class="code-header">
+                      <span>Response</span>
+                    </div>
+                    <pre><code>{
+  "success": true,
+  "messageId": "3EB0ABC123",
+  "to": "628123456789@s.whatsapp.net",
+  "timestamp": 1704960000
+}</code></pre>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Send Image -->
+              <div class="api-endpoint">
+                <div class="endpoint-header" onclick="toggleEndpoint(this)">
+                  <span class="method post">POST</span>
+                  <span class="path">/api/message/send-image</span>
+                  <span class="desc">Send image message</span>
+                  <span class="toggle-icon">▼</span>
+                </div>
+                <div class="endpoint-body">
+                  <div class="code-block">
+                    <div class="code-header">
+                      <span>Request</span>
+                      <button class="copy-btn" onclick="copyCode(this)">📋 Copy</button>
+                    </div>
+                    <pre><code>curl -X POST http://localhost:3000/api/message/send-image \
+  -H "Content-Type: application/json" \
+  -d '{
+    "sessionId": "my-session",
+    "to": "628123456789",
+    "imageUrl": "https://example.com/image.jpg",
+    "caption": "Check this out!"
+  }'</code></pre>
+                  </div>
+                  <div class="code-block">
+                    <div class="code-header">
+                      <span>Response</span>
+                    </div>
+                    <pre><code>{
+  "success": true,
+  "messageId": "3EB0DEF456",
+  "to": "628123456789@s.whatsapp.net",
+  "timestamp": 1704960100
+}</code></pre>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Send Document -->
+              <div class="api-endpoint">
+                <div class="endpoint-header" onclick="toggleEndpoint(this)">
+                  <span class="method post">POST</span>
+                  <span class="path">/api/message/send-document</span>
+                  <span class="desc">Send document message</span>
+                  <span class="toggle-icon">▼</span>
+                </div>
+                <div class="endpoint-body">
+                  <div class="code-block">
+                    <div class="code-header">
+                      <span>Request</span>
+                      <button class="copy-btn" onclick="copyCode(this)">📋 Copy</button>
+                    </div>
+                    <pre><code>curl -X POST http://localhost:3000/api/message/send-document \
+  -H "Content-Type: application/json" \
+  -d '{
+    "sessionId": "my-session",
+    "to": "628123456789",
+    "documentUrl": "https://example.com/file.pdf",
+    "filename": "document.pdf",
+    "mimetype": "application/pdf"
+  }'</code></pre>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Send Location -->
+              <div class="api-endpoint">
+                <div class="endpoint-header" onclick="toggleEndpoint(this)">
+                  <span class="method post">POST</span>
+                  <span class="path">/api/message/send-location</span>
+                  <span class="desc">Send location message</span>
+                  <span class="toggle-icon">▼</span>
+                </div>
+                <div class="endpoint-body">
+                  <div class="code-block">
+                    <div class="code-header">
+                      <span>Request</span>
+                      <button class="copy-btn" onclick="copyCode(this)">📋 Copy</button>
+                    </div>
+                    <pre><code>curl -X POST http://localhost:3000/api/message/send-location \
+  -H "Content-Type: application/json" \
+  -d '{
+    "sessionId": "my-session",
+    "to": "628123456789",
+    "latitude": -6.2088,
+    "longitude": 106.8456,
+    "name": "Jakarta, Indonesia"
+  }'</code></pre>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Check Number -->
+              <div class="api-endpoint">
+                <div class="endpoint-header" onclick="toggleEndpoint(this)">
+                  <span class="method post">POST</span>
+                  <span class="path">/api/message/check-number</span>
+                  <span class="desc">Check if number is on WhatsApp</span>
+                  <span class="toggle-icon">▼</span>
+                </div>
+                <div class="endpoint-body">
+                  <div class="code-block">
+                    <div class="code-header">
+                      <span>Request</span>
+                      <button class="copy-btn" onclick="copyCode(this)">📋 Copy</button>
+                    </div>
+                    <pre><code>curl -X POST http://localhost:3000/api/message/check-number \
+  -H "Content-Type: application/json" \
+  -d '{
+    "sessionId": "my-session",
+    "number": "628123456789"
+  }'</code></pre>
+                  </div>
+                  <div class="code-block">
+                    <div class="code-header">
+                      <span>Response</span>
+                    </div>
+                    <pre><code>{
+  "success": true,
+  "registered": true,
+  "jid": "628123456789@s.whatsapp.net"
+}</code></pre>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- Authentication API -->
+          <div class="card mb-4">
+            <div class="card-header">
+              <h3>🔐 Authentication</h3>
+            </div>
+            <div class="api-endpoints">
+
+              <!-- Login -->
+              <div class="api-endpoint">
+                <div class="endpoint-header" onclick="toggleEndpoint(this)">
+                  <span class="method post">POST</span>
+                  <span class="path">/api/auth/login</span>
+                  <span class="desc">Get JWT token</span>
+                  <span class="toggle-icon">▼</span>
+                </div>
+                <div class="endpoint-body">
+                  <div class="code-block">
+                    <div class="code-header">
+                      <span>Request</span>
+                      <button class="copy-btn" onclick="copyCode(this)">📋 Copy</button>
+                    </div>
+                    <pre><code>curl -X POST http://localhost:3000/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{
+    "username": "admin",
+    "password": "admin123"
+  }'</code></pre>
+                  </div>
+                  <div class="code-block">
+                    <div class="code-header">
+                      <span>Response</span>
+                    </div>
+                    <pre><code>{
+  "success": true,
+  "message": "Login successful",
+  "token": "eyJhbGciOiJIUzI1NiIs...",
+  "user": {
+    "username": "admin",
+    "role": "admin"
+  }
+}</code></pre>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Register -->
+              <div class="api-endpoint">
+                <div class="endpoint-header" onclick="toggleEndpoint(this)">
+                  <span class="method post">POST</span>
+                  <span class="path">/api/auth/register</span>
+                  <span class="desc">Register new user</span>
+                  <span class="toggle-icon">▼</span>
+                </div>
+                <div class="endpoint-body">
+                  <div class="code-block">
+                    <div class="code-header">
+                      <span>Request</span>
+                      <button class="copy-btn" onclick="copyCode(this)">📋 Copy</button>
+                    </div>
+                    <pre><code>curl -X POST http://localhost:3000/api/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{
+    "username": "newuser",
+    "password": "password123"
+  }'</code></pre>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- WebSocket Events -->
+          <div class="card mb-4">
+            <div class="card-header">
+              <h3>🔌 WebSocket Events</h3>
+            </div>
+            <div class="api-intro">
+              <p>Connect to WebSocket at: <code>ws://localhost:3000</code></p>
+              <div class="ws-events">
+                <div class="ws-event">
+                  <h4><code>qr</code></h4>
+                  <p>QR code generated for scanning</p>
+                  <pre><code>{ "sessionId": "my-session", "qrCode": "2@ABC..." }</code></pre>
+                </div>
+                <div class="ws-event">
+                  <h4><code>connection.update</code></h4>
+                  <p>Session connection status changed</p>
+                  <pre><code>{ "sessionId": "my-session", "status": "connected" }</code></pre>
+                </div>
+                <div class="ws-event">
+                  <h4><code>message</code></h4>
+                  <p>Incoming message received</p>
+                  <pre><code>{
+  "sessionId": "my-session",
+  "message": {
+    "from": "628123456789@s.whatsapp.net",
+    "text": "Hello!",
+    "type": "text",
+    "pushName": "John"
+  }
+}</code></pre>
+                </div>
+                <div class="ws-event">
+                  <h4><code>logged.out</code></h4>
+                  <p>Session was logged out</p>
+                  <pre><code>{ "sessionId": "my-session" }</code></pre>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Code Examples -->
+          <div class="card mb-4">
+            <div class="card-header">
+              <h3>💻 Code Examples</h3>
+            </div>
+            <div class="api-endpoints">
+
+              <!-- JavaScript Example -->
+              <div class="api-endpoint">
+                <div class="endpoint-header" onclick="toggleEndpoint(this)">
+                  <span class="method-lang js">JavaScript</span>
+                  <span class="desc">Send message with fetch</span>
+                  <span class="toggle-icon">▼</span>
+                </div>
+                <div class="endpoint-body">
+                  <div class="code-block">
+                    <div class="code-header">
+                      <span>Example</span>
+                      <button class="copy-btn" onclick="copyCode(this)">📋 Copy</button>
+                    </div>
+                    <pre><code>const sendMessage = async (sessionId, to, text) => {
+  const response = await fetch('http://localhost:3000/api/message/send', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      // 'Authorization': 'Bearer YOUR_TOKEN' // If auth enabled
+    },
+    body: JSON.stringify({ sessionId, to, text })
+  });
+  
+  const data = await response.json();
+  console.log(data);
+  return data;
+};
+
+// Usage
+sendMessage('my-session', '628123456789', 'Hello!');</code></pre>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Python Example -->
+              <div class="api-endpoint">
+                <div class="endpoint-header" onclick="toggleEndpoint(this)">
+                  <span class="method-lang python">Python</span>
+                  <span class="desc">Send message with requests</span>
+                  <span class="toggle-icon">▼</span>
+                </div>
+                <div class="endpoint-body">
+                  <div class="code-block">
+                    <div class="code-header">
+                      <span>Example</span>
+                      <button class="copy-btn" onclick="copyCode(this)">📋 Copy</button>
+                    </div>
+                    <pre><code>import requests
+
+def send_message(session_id, to, text):
+    url = 'http://localhost:3000/api/message/send'
+    headers = {
+        'Content-Type': 'application/json',
+        # 'Authorization': 'Bearer YOUR_TOKEN'  # If auth enabled
+    }
+    payload = {
+        'sessionId': session_id,
+        'to': to,
+        'text': text
+    }
+    
+    response = requests.post(url, json=payload, headers=headers)
+    return response.json()
+
+# Usage
+result = send_message('my-session', '628123456789', 'Hello!')
+print(result)</code></pre>
+                  </div>
+                </div>
+              </div>
+
+              <!-- PHP Example -->
+              <div class="api-endpoint">
+                <div class="endpoint-header" onclick="toggleEndpoint(this)">
+                  <span class="method-lang php">PHP</span>
+                  <span class="desc">Send message with cURL</span>
+                  <span class="toggle-icon">▼</span>
+                </div>
+                <div class="endpoint-body">
+                  <div class="code-block">
+                    <div class="code-header">
+                      <span>Example</span>
+                      <button class="copy-btn" onclick="copyCode(this)">📋 Copy</button>
+                    </div>
+                    <pre><code>&lt;?php
+function sendMessage($sessionId, $to, $text) {
+    $url = 'http://localhost:3000/api/message/send';
+    $data = [
+        'sessionId' => $sessionId,
+        'to' => $to,
+        'text' => $text
+    ];
+    
+    $ch = curl_init($url);
+    curl_setopt($ch, CURLOPT_POST, true);
+    curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($data));
+    curl_setopt($ch, CURLOPT_HTTPHEADER, [
+        'Content-Type: application/json',
+        // 'Authorization: Bearer YOUR_TOKEN' // If auth enabled
+    ]);
+    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+    
+    $response = curl_exec($ch);
+    curl_close($ch);
+    
+    return json_decode($response, true);
+}
+
+// Usage
+$result = sendMessage('my-session', '628123456789', 'Hello!');
+print_r($result);
+?&gt;</code></pre>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- Logs Section -->
+      <section class="section hidden" id="logsSection">
+        <div class="card">
+          <div class="card-header">
+            <h3>Event Logs</h3>
+            <button class="btn btn-ghost" id="clearLogs">🗑️ Clear</button>
+          </div>
+          <div class="logs-container" id="logsContainer">
+            <div class="log-entry log-info">
+              <span class="log-time">--:--:--</span>
+              <span class="log-type">INFO</span>
+              <span class="log-message">Waiting for events...</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- QR Code Modal -->
+  <div class="modal" id="qrModal">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Scan QR Code</h3>
+        <button class="modal-close" id="closeQrModal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="qr-container">
+          <div id="qrCode" class="qr-placeholder">
+            <span class="loading-spinner"></span>
+            <p>Waiting for QR code...</p>
+          </div>
+        </div>
+        <p class="qr-instructions">
+          Open WhatsApp on your phone → Settings → Linked Devices → Link a Device
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create Session Modal -->
+  <div class="modal" id="createSessionModal">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Create New Session</h3>
+        <button class="modal-close" id="closeCreateModal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="createSessionForm" class="form">
+          <div class="form-group">
+            <label for="sessionId">Session ID</label>
+            <input type="text" id="sessionId" placeholder="my-session" pattern="[a-zA-Z0-9_-]+" required>
+            <small>Letters, numbers, underscore, and hyphen only</small>
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">
+            Create Session
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contact Modal -->
+  <div class="modal" id="contactModal">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="contactModalTitle">Add Contact</h3>
+        <button class="modal-close" id="closeContactModal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="contactForm" class="form">
+          <input type="hidden" id="contactId">
+          <div class="form-group">
+            <label for="contactName">Name *</label>
+            <input type="text" id="contactName" placeholder="John Doe" required>
+          </div>
+          <div class="form-group">
+            <label for="contactPhone">Phone *</label>
+            <input type="text" id="contactPhone" placeholder="628xxxxxxxxxx" required>
+            <small>Format: 628xxx or 08xxx</small>
+          </div>
+          <div class="form-group">
+            <label for="contactEmail">Email</label>
+            <input type="email" id="contactEmail" placeholder="john@example.com">
+          </div>
+          <div class="form-group">
+            <label for="contactCompany">Company</label>
+            <input type="text" id="contactCompany" placeholder="Company name">
+          </div>
+          <div class="form-group">
+            <label for="contactGroups">Groups</label>
+            <select id="contactGroups" multiple>
+            </select>
+            <small>Hold Ctrl to select multiple</small>
+          </div>
+          <div class="form-group">
+            <label for="contactNotes">Notes</label>
+            <textarea id="contactNotes" rows="2" placeholder="Additional notes..."></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">
+            Save Contact
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Group Modal -->
+  <div class="modal" id="groupModal">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content modal-sm">
+      <div class="modal-header">
+        <h3 id="groupModalTitle">Add Group</h3>
+        <button class="modal-close" id="closeGroupModal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="groupForm" class="form">
+          <input type="hidden" id="groupId">
+          <div class="form-group">
+            <label for="groupName">Group Name *</label>
+            <input type="text" id="groupName" placeholder="VIP Customers" required>
+          </div>
+          <div class="form-group">
+            <label for="groupDescription">Description</label>
+            <input type="text" id="groupDescription" placeholder="Optional description">
+          </div>
+          <div class="form-group">
+            <label for="groupColor">Color</label>
+            <input type="color" id="groupColor" value="#6366f1">
+          </div>
+          <div class="form-group">
+            <label>Icon</label>
+            <div class="icon-picker" id="groupIconPicker">
+              <span class="icon-option selected" data-icon="👥">👥</span>
+              <span class="icon-option" data-icon="⭐">⭐</span>
+              <span class="icon-option" data-icon="💼">💼</span>
+              <span class="icon-option" data-icon="🏢">🏢</span>
+              <span class="icon-option" data-icon="👨‍👩‍👧‍👦">👨‍👩‍👧‍👦</span>
+              <span class="icon-option" data-icon="🎯">🎯</span>
+              <span class="icon-option" data-icon="💎">💎</span>
+              <span class="icon-option" data-icon="🔔">🔔</span>
+            </div>
+            <input type="hidden" id="groupIcon" value="👥">
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">
+            Save Group
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Import Modal -->
+  <div class="modal" id="importModal">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Import Contacts</h3>
+        <button class="modal-close" id="closeImportModal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="import-dropzone" id="importDropzone">
+          <span class="dropzone-icon">📥</span>
+          <p>Drag & drop your file here</p>
+          <small>or click to browse</small>
+          <input type="file" id="importFile" accept=".csv,.xlsx,.xls" hidden>
+        </div>
+        <div class="import-info">
+          <p><strong>Supported formats:</strong> CSV, Excel (.xlsx, .xls)</p>
+          <p><strong>Required columns:</strong> name, phone</p>
+          <p><strong>Optional columns:</strong> email, company, notes</p>
+        </div>
+        <div class="form-group">
+          <label for="importGroup">Add to Group (optional)</label>
+          <select id="importGroup">
+            <option value="">No group</option>
+          </select>
+        </div>
+        <div class="import-preview hidden" id="importPreview">
+          <h4>Preview</h4>
+          <div class="preview-stats">
+            <span id="previewCount">0 contacts found</span>
+          </div>
+        </div>
+        <button class="btn btn-primary btn-block" id="startImportBtn" disabled>
+          Import Contacts
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Webhook Modal -->
+  <div class="modal" id="webhookModal">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="webhookModalTitle">Add Webhook</h3>
+        <button class="modal-close" id="closeWebhookModal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="webhookForm" class="form">
+          <input type="hidden" id="webhookId">
+          <div class="form-group">
+            <label for="webhookName">Name *</label>
+            <input type="text" id="webhookName" placeholder="My Webhook" required>
+          </div>
+          <div class="form-group">
+            <label for="webhookUrl">URL *</label>
+            <input type="url" id="webhookUrl" placeholder="https://example.com/webhook" required>
+          </div>
+          <div class="form-group">
+            <label>Events</label>
+            <div class="checkbox-group">
+              <label class="checkbox-label">
+                <input type="checkbox" name="webhookEvents" value="message.received" checked>
+                Message Received
+              </label>
+              <label class="checkbox-label">
+                <input type="checkbox" name="webhookEvents" value="message.sent">
+                Message Sent
+              </label>
+              <label class="checkbox-label">
+                <input type="checkbox" name="webhookEvents" value="session.connected">
+                Session Connected
+              </label>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="webhookHeaders">Custom Headers (JSON)</label>
+            <textarea id="webhookHeaders" rows="2" placeholder='{"X-API-Key": "your-key"}'></textarea>
+          </div>
+          <div class="setting-item" style="border: none; padding-top: 0;">
+            <div class="setting-info">
+              <label>Active</label>
+            </div>
+            <label class="toggle">
+              <input type="checkbox" id="webhookActive" checked>
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">
+            Save Webhook
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Auto Reply Modal -->
+  <div class="modal" id="autoReplyModal">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="autoReplyModalTitle">Add Auto Reply Rule</h3>
+        <button class="modal-close" id="closeAutoReplyModal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="autoReplyForm" class="form">
+          <input type="hidden" id="autoReplyId">
+          <div class="form-group">
+            <label for="autoReplyName">Rule Name *</label>
+            <input type="text" id="autoReplyName" placeholder="Welcome Message" required>
+          </div>
+          <div class="form-group">
+            <label for="autoReplyKeyword">Keyword *</label>
+            <input type="text" id="autoReplyKeyword" placeholder="hello" required>
+            <small>The word/phrase that triggers this auto-reply</small>
+          </div>
+          <div class="form-group">
+            <label for="autoReplyMatchType">Match Type</label>
+            <select id="autoReplyMatchType">
+              <option value="contains">Contains</option>
+              <option value="exact">Exact Match</option>
+              <option value="startsWith">Starts With</option>
+              <option value="regex">Regex Pattern</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="autoReplyResponse">Response *</label>
+            <textarea id="autoReplyResponse" rows="3" placeholder="Hello! How can I help you today?"
+              required></textarea>
+          </div>
+          <div class="form-group">
+            <label for="autoReplyPriority">Priority</label>
+            <input type="number" id="autoReplyPriority" value="0" min="0" max="100">
+            <small>Higher priority rules are checked first</small>
+          </div>
+          <div class="setting-item" style="border: none; padding-top: 0;">
+            <div class="setting-info">
+              <label>Active</label>
+              <small>Enable this auto-reply rule</small>
+            </div>
+            <label class="toggle">
+              <input type="checkbox" id="autoReplyActive" checked>
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">
+            Save Rule
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="/js/app.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,13 @@
+node_modules
+npm-debug.log
+sessions
+logs
+.git
+.env
+.DS_Store
+dist
+coverage
+test
+docker-compose.yml
+DEPLOYMENT.md
+README.md
