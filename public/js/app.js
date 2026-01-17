@@ -1245,7 +1245,9 @@ const settingsElements = {
     maxDelayValue: document.getElementById('maxDelayValue'),
     randomDelay: document.getElementById('randomDelay'),
     typingIndicator: document.getElementById('typingIndicator'),
-    saveSettingsBtn: document.getElementById('saveSettingsBtn')
+    saveSettingsBtn: document.getElementById('saveSettingsBtn'),
+    apiKeyDisplay: document.getElementById('apiKeyDisplay'),
+    copyApiKeyBtn: document.getElementById('copyApiKeyBtn')
 };
 
 // Update slider value display
@@ -1260,6 +1262,9 @@ async function loadSettings() {
     try {
         const result = await api('/api/settings');
         if (result.success && result.settings) {
+            if (settingsElements.apiKeyDisplay) {
+                settingsElements.apiKeyDisplay.value = result.settings.apiKey || 'No API Key found';
+            }
             const { delay } = result.settings;
 
             if (settingsElements.delayEnabled) {
@@ -1338,6 +1343,17 @@ if (settingsElements.maxDelay) {
 
 if (settingsElements.saveSettingsBtn) {
     settingsElements.saveSettingsBtn.addEventListener('click', saveSettings);
+}
+
+if (settingsElements.copyApiKeyBtn) {
+    settingsElements.copyApiKeyBtn.addEventListener('click', () => {
+        const key = settingsElements.apiKeyDisplay?.value;
+        if (key && key !== 'Loading...') {
+            navigator.clipboard.writeText(key)
+                .then(() => showToast('API Key copied to clipboard', 'success'))
+                .catch(() => showToast('Failed to copy', 'error'));
+        }
+    });
 }
 
 // ========================================

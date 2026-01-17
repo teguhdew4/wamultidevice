@@ -538,6 +538,24 @@
       <!-- Settings Section -->
       <section class="section hidden" id="settingsSection">
         <div class="settings-grid">
+          <!-- API Key Settings Card -->
+          <div class="card">
+            <div class="card-header">
+              <h3>🔑 API Configuration</h3>
+              <small>Credentials for external access</small>
+            </div>
+            <div class="card-body">
+              <div class="form-group">
+                <label>API Key</label>
+                <div class="input-group">
+                  <input type="text" id="apiKeyDisplay" readonly class="form-control" value="Loading...">
+                  <button class="btn btn-secondary" id="copyApiKeyBtn">📋 Copy</button>
+                </div>
+                <small>Use this key in the <code>X-API-Key</code> header for API requests.</small>
+              </div>
+            </div>
+          </div>
+
           <!-- Delay Settings Card -->
           <div class="card">
             <div class="card-header">

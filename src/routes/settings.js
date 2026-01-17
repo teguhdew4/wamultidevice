@@ -11,9 +11,13 @@ const router = express.Router();
 router.get('/', async (req, res) => {
     try {
         const settings = await Settings.getSettings();
+        const config = require('../config');
         res.json({
             success: true,
-            settings
+            settings: {
+                ...settings,
+                apiKey: config.apiKey
+            }
         });
     } catch (error) {
         logger.error({ error: error.message }, 'Failed to get settings');
