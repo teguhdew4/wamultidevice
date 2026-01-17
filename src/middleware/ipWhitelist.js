@@ -6,16 +6,18 @@ const config = require('../config');
  * Restricts API access to whitelisted IP addresses only
  */
 function ipWhitelist(req, res, next) {
-    // Skip if whitelist is not configured or empty
-    if (!config.ipWhitelist || config.ipWhitelist.length === 0) {
-        return next();
-    }
-
     // Get client IP
     const clientIP = getClientIP(req);
 
+    // Skip if whitelist is not configured or empty
+    if (!config.ipWhitelist || config.ipWhitelist.length === 0) {
+        logger.debug({ clientIP, path: req.path }, 'IP whitelist disabled, allowing request');
+        return next();
+    }
+
     // Check if IP is whitelisted
     if (isWhitelisted(clientIP, config.ipWhitelist)) {
+        logger.debug({ clientIP, path: req.path }, 'IP whitelisted, allowing request');
         return next();
     }
 
@@ -109,7 +111,7 @@ function normalizeIP(ip) {
 }
 
 /**
- * Check if IP is localhost
+ * Check if IP is localhost or Docker internal network
  */
 function isLocalhost(ip) {
     const localhostAddresses = [
@@ -118,7 +120,17 @@ function isLocalhost(ip) {
         '::1',
         '::ffff:127.0.0.1'
     ];
-    return localhostAddresses.includes(ip);
+
+    if (localhostAddresses.includes(ip)) {
+        return true;
+    }
+
+    // Allow Docker internal networks (172.16.0.0/12, 10.0.0.0/8, 192.168.0.0/16)
+    if (ip.startsWith('172.') || ip.startsWith('10.') || ip.startsWith('192.168.')) {
+        return true;
+    }
+
+    return false;
 }
 
 /**

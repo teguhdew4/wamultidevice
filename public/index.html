@@ -188,7 +188,7 @@
             </div>
             <div class="form-group">
               <label for="msgTo">Phone Number</label>
-              <input type="text" id="msgTo" placeholder="628xxxxxxxxxx" required>
+              <input type="text" id="msgTo" placeholder="+628xxx / 08xxx / 628xxx" required>
             </div>
             <div class="form-group">
               <label for="msgType">Message Type</label>
@@ -268,11 +268,29 @@
               <button class="btn btn-primary" id="addChatFlowBtn">➕ New Flow</button>
             </div>
             <div class="card-body">
-              <div class="empty-state">
-                <span class="empty-icon">🤖</span>
-                <p>Chatbot Builder</p>
-                <small>Create interactive conversation flows</small>
-              </div>
+              <table class="data-table" id="chatFlowTable">
+                <thead>
+                  <tr>
+                    <th>Status</th>
+                    <th>Name</th>
+                    <th>Trigger Keyword</th>
+                    <th>Match Type</th>
+                    <th>Sessions</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="chatFlowTableBody">
+                  <tr class="empty-row">
+                    <td colspan="6">
+                      <div class="empty-state">
+                        <span class="empty-icon">🤖</span>
+                        <p>No chatbot flows yet</p>
+                        <small>Click "New Flow" to create your first chatbot</small>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
           </div>
         </div>
@@ -285,11 +303,30 @@
               <button class="btn btn-primary" id="addScheduledBtn">➕ Schedule Message</button>
             </div>
             <div class="card-body">
-              <div class="empty-state">
-                <span class="empty-icon">📅</span>
-                <p>Message Scheduling</p>
-                <small>Schedule messages to be sent at specific times</small>
-              </div>
+              <table class="data-table" id="scheduledTable">
+                <thead>
+                  <tr>
+                    <th>Status</th>
+                    <th>To</th>
+                    <th>Message</th>
+                    <th>Type</th>
+                    <th>Schedule Time</th>
+                    <th>Repeat</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="scheduledTableBody">
+                  <tr class="empty-row">
+                    <td colspan="7">
+                      <div class="empty-state">
+                        <span class="empty-icon">📅</span>
+                        <p>No scheduled messages</p>
+                        <small>Click "Schedule Message" to create one</small>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
           </div>
         </div>
@@ -632,12 +669,31 @@
             <div class="api-intro">
               <p>Base URL: <code id="baseUrl">http://localhost:3000</code></p>
               <p>All endpoints return JSON. Use <code>Content-Type: application/json</code> for POST requests.</p>
+
               <div class="api-auth-info">
-                <h4>🔐 Authentication (Optional)</h4>
-                <p>When authentication is enabled, include one of:</p>
+                <h4>🔐 Authentication (Required)</h4>
+                <p>All API endpoints require authentication. Include one of these headers:</p>
+                <div class="auth-methods">
+                  <div class="auth-method">
+                    <h5>API Key (Recommended)</h5>
+                    <code>X-API-Key: YOUR_API_KEY</code>
+                    <small>Best for server-to-server integration</small>
+                  </div>
+                  <div class="auth-method">
+                    <h5>JWT Token</h5>
+                    <code>Authorization: Bearer YOUR_TOKEN</code>
+                    <small>Obtain via /api/auth/login</small>
+                  </div>
+                </div>
+              </div>
+
+              <div class="api-phone-info">
+                <h4>📱 Phone Number Formats</h4>
+                <p>Supported formats for the <code>to</code> parameter:</p>
                 <ul>
-                  <li><code>Authorization: Bearer YOUR_TOKEN</code></li>
-                  <li><code>X-API-Key: YOUR_API_KEY</code></li>
+                  <li><code>+628123456789</code> - International format with +</li>
+                  <li><code>08123456789</code> - Local format (auto-converted to 62)</li>
+                  <li><code>628123456789</code> - Without + prefix</li>
                 </ul>
               </div>
             </div>
@@ -666,6 +722,7 @@
                     </div>
                     <pre><code>curl -X POST http://localhost:3000/api/session/create \
   -H "Content-Type: application/json" \
+  -H "X-API-Key: YOUR_API_KEY" \
   -d '{
     "sessionId": "my-session"
   }'</code></pre>
@@ -697,7 +754,8 @@
                       <span>Request</span>
                       <button class="copy-btn" onclick="copyCode(this)">📋 Copy</button>
                     </div>
-                    <pre><code>curl http://localhost:3000/api/session/my-session</code></pre>
+                    <pre><code>curl -H "X-API-Key: YOUR_API_KEY" \
+  http://localhost:3000/api/session/my-session</code></pre>
                   </div>
                   <div class="code-block">
                     <div class="code-header">
@@ -728,7 +786,8 @@
                       <span>Request</span>
                       <button class="copy-btn" onclick="copyCode(this)">📋 Copy</button>
                     </div>
-                    <pre><code>curl http://localhost:3000/api/sessions</code></pre>
+                    <pre><code>curl -H "X-API-Key: YOUR_API_KEY" \
+  http://localhost:3000/api/sessions</code></pre>
                   </div>
                   <div class="code-block">
                     <div class="code-header">
@@ -760,7 +819,9 @@
                       <span>Request</span>
                       <button class="copy-btn" onclick="copyCode(this)">📋 Copy</button>
                     </div>
-                    <pre><code>curl -X DELETE http://localhost:3000/api/session/my-session</code></pre>
+                    <pre><code>curl -X DELETE \
+  -H "X-API-Key: YOUR_API_KEY" \
+  http://localhost:3000/api/session/my-session</code></pre>
                   </div>
                   <div class="code-block">
                     <div class="code-header">
@@ -800,9 +861,10 @@
                     </div>
                     <pre><code>curl -X POST http://localhost:3000/api/message/send \
   -H "Content-Type: application/json" \
+  -H "X-API-Key: YOUR_API_KEY" \
   -d '{
     "sessionId": "my-session",
-    "to": "628123456789",
+    "to": "+628123456789",
     "text": "Hello from WhatsApp Gateway!"
   }'</code></pre>
                   </div>
@@ -836,9 +898,10 @@
                     </div>
                     <pre><code>curl -X POST http://localhost:3000/api/message/send-image \
   -H "Content-Type: application/json" \
+  -H "X-API-Key: YOUR_API_KEY" \
   -d '{
     "sessionId": "my-session",
-    "to": "628123456789",
+    "to": "+628123456789",
     "imageUrl": "https://example.com/image.jpg",
     "caption": "Check this out!"
   }'</code></pre>
@@ -873,9 +936,10 @@
                     </div>
                     <pre><code>curl -X POST http://localhost:3000/api/message/send-document \
   -H "Content-Type: application/json" \
+  -H "X-API-Key: YOUR_API_KEY" \
   -d '{
     "sessionId": "my-session",
-    "to": "628123456789",
+    "to": "+628123456789",
     "documentUrl": "https://example.com/file.pdf",
     "filename": "document.pdf",
     "mimetype": "application/pdf"
@@ -900,9 +964,10 @@
                     </div>
                     <pre><code>curl -X POST http://localhost:3000/api/message/send-location \
   -H "Content-Type: application/json" \
+  -H "X-API-Key: YOUR_API_KEY" \
   -d '{
     "sessionId": "my-session",
-    "to": "628123456789",
+    "to": "+628123456789",
     "latitude": -6.2088,
     "longitude": 106.8456,
     "name": "Jakarta, Indonesia"
@@ -927,9 +992,10 @@
                     </div>
                     <pre><code>curl -X POST http://localhost:3000/api/message/check-number \
   -H "Content-Type: application/json" \
+  -H "X-API-Key: YOUR_API_KEY" \
   -d '{
     "sessionId": "my-session",
-    "number": "628123456789"
+    "number": "+628123456789"
   }'</code></pre>
                   </div>
                   <div class="code-block">
@@ -1080,12 +1146,15 @@
                       <span>Example</span>
                       <button class="copy-btn" onclick="copyCode(this)">📋 Copy</button>
                     </div>
-                    <pre><code>const sendMessage = async (sessionId, to, text) => {
-  const response = await fetch('http://localhost:3000/api/message/send', {
+                    <pre><code>const API_KEY = 'YOUR_API_KEY';
+const BASE_URL = 'http://localhost:3000';
+
+const sendMessage = async (sessionId, to, text) => {
+  const response = await fetch(`${BASE_URL}/api/message/send`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      // 'Authorization': 'Bearer YOUR_TOKEN' // If auth enabled
+      'X-API-Key': API_KEY
     },
     body: JSON.stringify({ sessionId, to, text })
   });
@@ -1095,8 +1164,8 @@
   return data;
 };
 
-// Usage
-sendMessage('my-session', '628123456789', 'Hello!');</code></pre>
+// Usage - supports +62, 08, or 628 formats
+sendMessage('my-session', '+628123456789', 'Hello from WhatsApp Gateway!');</code></pre>
                   </div>
                 </div>
               </div>
@@ -1116,11 +1185,14 @@ sendMessage('my-session', '628123456789', 'Hello!');</code></pre>
                     </div>
                     <pre><code>import requests
 
+API_KEY = 'YOUR_API_KEY'
+BASE_URL = 'http://localhost:3000'
+
 def send_message(session_id, to, text):
-    url = 'http://localhost:3000/api/message/send'
+    url = f'{BASE_URL}/api/message/send'
     headers = {
         'Content-Type': 'application/json',
-        # 'Authorization': 'Bearer YOUR_TOKEN'  # If auth enabled
+        'X-API-Key': API_KEY
     }
     payload = {
         'sessionId': session_id,
@@ -1131,8 +1203,8 @@ def send_message(session_id, to, text):
     response = requests.post(url, json=payload, headers=headers)
     return response.json()
 
-# Usage
-result = send_message('my-session', '628123456789', 'Hello!')
+# Usage - supports +62, 08, or 628 formats
+result = send_message('my-session', '+628123456789', 'Hello from WhatsApp Gateway!')
 print(result)</code></pre>
                   </div>
                 </div>
@@ -1152,8 +1224,11 @@ print(result)</code></pre>
                       <button class="copy-btn" onclick="copyCode(this)">📋 Copy</button>
                     </div>
                     <pre><code>&lt;?php
+define('API_KEY', 'YOUR_API_KEY');
+define('BASE_URL', 'http://localhost:3000');
+
 function sendMessage($sessionId, $to, $text) {
-    $url = 'http://localhost:3000/api/message/send';
+    $url = BASE_URL . '/api/message/send';
     $data = [
         'sessionId' => $sessionId,
         'to' => $to,
@@ -1165,7 +1240,7 @@ function sendMessage($sessionId, $to, $text) {
     curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($data));
     curl_setopt($ch, CURLOPT_HTTPHEADER, [
         'Content-Type: application/json',
-        // 'Authorization: Bearer YOUR_TOKEN' // If auth enabled
+        'X-API-Key: ' . API_KEY
     ]);
     curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
     
@@ -1175,8 +1250,8 @@ function sendMessage($sessionId, $to, $text) {
     return json_decode($response, true);
 }
 
-// Usage
-$result = sendMessage('my-session', '628123456789', 'Hello!');
+// Usage - supports +62, 08, or 628 formats
+$result = sendMessage('my-session', '+628123456789', 'Hello from WhatsApp Gateway!');
 print_r($result);
 ?&gt;</code></pre>
                   </div>
@@ -1253,6 +1328,164 @@ print_r($result);
     </div>
   </div>
 
+  <!-- Auto Reply Modal -->
+  <div class="modal" id="autoReplyModal">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="autoReplyModalTitle">Add Auto Reply Rule</h3>
+        <button class="modal-close" id="closeAutoReplyModal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="autoReplyForm" class="form">
+          <input type="hidden" id="autoReplyId">
+          <div class="form-group">
+            <label for="autoReplyName">Rule Name *</label>
+            <input type="text" id="autoReplyName" placeholder="Welcome Message" required>
+          </div>
+          <div class="form-group">
+            <label for="autoReplyKeyword">Keyword *</label>
+            <input type="text" id="autoReplyKeyword" placeholder="hello" required>
+            <small>The trigger word or phrase</small>
+          </div>
+          <div class="form-group">
+            <label for="autoReplyMatchType">Match Type</label>
+            <select id="autoReplyMatchType">
+              <option value="exact">Exact Match</option>
+              <option value="contains">Contains</option>
+              <option value="startsWith">Starts With</option>
+              <option value="regex">Regular Expression</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="autoReplyResponse">Response Message *</label>
+            <textarea id="autoReplyResponse" rows="3" placeholder="Thank you for your message!" required></textarea>
+          </div>
+          <div class="form-group">
+            <label for="autoReplyPriority">Priority</label>
+            <input type="number" id="autoReplyPriority" value="0" min="0" max="100">
+            <small>Higher priority rules are checked first</small>
+          </div>
+          <div class="form-group">
+            <label class="checkbox-label">
+              <input type="checkbox" id="autoReplyActive" checked>
+              Active
+            </label>
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">
+            Save Rule
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Chatbot Flow Modal -->
+  <div class="modal" id="chatFlowModal">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="chatFlowModalTitle">New Chatbot Flow</h3>
+        <button class="modal-close" id="closeChatFlowModal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="chatFlowForm" class="form">
+          <input type="hidden" id="chatFlowId">
+          <div class="form-group">
+            <label for="chatFlowName">Flow Name *</label>
+            <input type="text" id="chatFlowName" placeholder="Welcome Flow" required>
+          </div>
+          <div class="form-group">
+            <label for="chatFlowDescription">Description</label>
+            <input type="text" id="chatFlowDescription" placeholder="Handles welcome messages">
+          </div>
+          <div class="form-group">
+            <label for="chatFlowTrigger">Trigger Keyword *</label>
+            <input type="text" id="chatFlowTrigger" placeholder="start" required>
+            <small>Word or phrase that starts this flow</small>
+          </div>
+          <div class="form-group">
+            <label for="chatFlowMatchType">Match Type</label>
+            <select id="chatFlowMatchType">
+              <option value="exact">Exact Match</option>
+              <option value="contains" selected>Contains</option>
+              <option value="startsWith">Starts With</option>
+              <option value="regex">Regular Expression</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="chatFlowTimeout">Session Timeout (minutes)</label>
+            <input type="number" id="chatFlowTimeout" value="30" min="1" max="1440">
+            <small>Auto-end inactive sessions after this time</small>
+          </div>
+          <div class="form-group">
+            <label class="checkbox-label">
+              <input type="checkbox" id="chatFlowActive" checked>
+              Active
+            </label>
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">
+            Save Flow
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scheduled Message Modal -->
+  <div class="modal" id="scheduledModal">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="scheduledModalTitle">Schedule Message</h3>
+        <button class="modal-close" id="closeScheduledModal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="scheduledForm" class="form">
+          <input type="hidden" id="scheduledId">
+          <div class="form-group">
+            <label for="scheduledTo">Recipient Phone *</label>
+            <input type="text" id="scheduledTo" placeholder="628xxxxxxxxxx" required>
+            <small>Format: 628xxx or 08xxx</small>
+          </div>
+          <div class="form-group">
+            <label for="scheduledMessage">Message *</label>
+            <textarea id="scheduledMessage" rows="3" placeholder="Type your message..." required></textarea>
+          </div>
+          <div class="form-group">
+            <label for="scheduledType">Message Type</label>
+            <select id="scheduledType">
+              <option value="text">Text</option>
+              <option value="image">Image</option>
+              <option value="document">Document</option>
+            </select>
+          </div>
+          <div class="form-group hidden" id="scheduledMediaGroup">
+            <label for="scheduledMediaUrl">Media URL</label>
+            <input type="url" id="scheduledMediaUrl" placeholder="https://example.com/image.jpg">
+          </div>
+          <div class="form-group">
+            <label for="scheduledTime">Schedule Time *</label>
+            <input type="datetime-local" id="scheduledTime" required>
+            <small>Server time</small>
+          </div>
+          <div class="form-group">
+            <label for="scheduledRepeat">Repeat</label>
+            <select id="scheduledRepeat">
+              <option value="none">No Repeat</option>
+              <option value="daily">Daily</option>
+              <option value="weekly">Weekly</option>
+              <option value="monthly">Monthly</option>
+            </select>
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">
+            Schedule Message
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
   <!-- Contact Modal -->
   <div class="modal" id="contactModal">
     <div class="modal-backdrop"></div>
@@ -1293,6 +1526,51 @@ print_r($result);
           </div>
           <button type="submit" class="btn btn-primary btn-block">
             Save Contact
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Webhook Modal -->
+  <div class="modal" id="webhookModal">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="webhookModalTitle">Add Webhook</h3>
+        <button class="modal-close" id="closeWebhookModal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="webhookForm" class="form">
+          <input type="hidden" id="webhookId">
+          <div class="form-group">
+            <label for="webhookName">Name *</label>
+            <input type="text" id="webhookName" placeholder="My Webhook" required>
+          </div>
+          <div class="form-group">
+            <label for="webhookUrl">URL *</label>
+            <input type="url" id="webhookUrl" placeholder="https://api.example.com/webhook" required>
+          </div>
+          <div class="form-group">
+            <label for="webhookEvents">Events</label>
+            <div class="checkbox-group" id="webhookEventsContainer">
+              <!-- Events injected via JS -->
+              <label class="checkbox-label"><input type="checkbox" value="message.received" checked> Message
+                Received</label>
+              <label class="checkbox-label"><input type="checkbox" value="message.sent"> Message Sent</label>
+              <label class="checkbox-label"><input type="checkbox" value="session.connected"> Session Connected</label>
+              <label class="checkbox-label"><input type="checkbox" value="session.disconnected"> Session
+                Disconnected</label>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="checkbox-label">
+              <input type="checkbox" id="webhookActive" checked>
+              Active
+            </label>
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">
+            Save Webhook
           </button>
         </form>
       </div>

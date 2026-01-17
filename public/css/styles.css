@@ -571,6 +571,8 @@ body {
 
 .modal-body {
   padding: 24px;
+  max-height: 70vh;
+  overflow-y: auto;
 }
 
 /* QR Code */
@@ -770,6 +772,66 @@ body {
 }
 
 .api-auth-info li {
+  margin: 6px 0;
+}
+
+.auth-methods {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.auth-method {
+  padding: 16px;
+  background: var(--bg-secondary);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-color);
+}
+
+.auth-method h5 {
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 8px;
+  color: var(--text-primary);
+}
+
+.auth-method code {
+  display: block;
+  background: var(--bg-primary);
+  padding: 10px 12px;
+  border-radius: 4px;
+  font-family: 'Fira Code', monospace;
+  font-size: 12px;
+  color: var(--accent-primary);
+  margin-bottom: 8px;
+  word-break: break-all;
+}
+
+.auth-method small {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.api-phone-info {
+  margin-top: 20px;
+  padding: 16px;
+  background: rgba(37, 211, 102, 0.1);
+  border-radius: var(--radius-sm);
+  border-left: 3px solid var(--accent-primary);
+}
+
+.api-phone-info h4 {
+  margin-bottom: 8px;
+  font-size: 14px;
+}
+
+.api-phone-info ul {
+  margin-left: 20px;
+  color: var(--text-secondary);
+}
+
+.api-phone-info li {
   margin: 6px 0;
 }
 

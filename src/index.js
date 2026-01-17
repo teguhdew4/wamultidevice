@@ -80,6 +80,9 @@ const messageLimiter = rateLimit({
 });
 
 // Middleware
+// Trust proxy for Docker/nginx (important for correct IP detection)
+app.set('trust proxy', true);
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 

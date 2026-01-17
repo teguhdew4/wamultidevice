@@ -13,10 +13,10 @@ services:
       - PORT=3000
       - MONGODB_URI=mongodb://mongo:27017/whatsapp-gateway
       - AUTH_ENABLED=true
-      - JWT_SECRET=${JWT_SECRET:-your-super-secret-change-me}
+      - JWT_SECRET=${JWT_SECRET:-a1b2c3d4e5f6789012345678901234567890abcdef1234567890}
       - ADMIN_USERNAME=${ADMIN_USERNAME:-admin}
       - ADMIN_PASSWORD=${ADMIN_PASSWORD:-admin123}
-      - API_KEY=${API_KEY:-}
+      - API_KEY=${API_KEY:-596ca6d6299812dd5c02b1d78e2e0ac0b89d8f6aa2b567c8c71035743bb72bc2}
       - IP_WHITELIST=${IP_WHITELIST:-}
     volumes:
       - ./sessions:/app/sessions

@@ -251,6 +251,13 @@ async function sendMessage(e) {
     const content = elements.msgContent.value;
     const mediaUrl = elements.mediaUrl.value;
 
+    // Confirmation dialog before sending
+    const messagePreview = content.length > 50 ? content.substring(0, 50) + '...' : content;
+    const typeLabel = type === 'text' ? 'Text Message' : type === 'image' ? 'Image' : 'Document';
+    if (!confirm(`Send ${typeLabel} to ${to}?\n\nMessage: ${messagePreview}`)) {
+        return;
+    }
+
     let endpoint = '/api/message/send';
     let body = { sessionId, to, text: content };
 
@@ -450,6 +457,9 @@ function switchSection(section) {
     // Load automation data when switching to automation section
     if (section === 'automation') {
         loadAutoReplies();
+        loadChatFlows();
+        loadScheduledMessages();
+        loadWebhooks();
     }
 
     // Reports section
@@ -1336,21 +1346,21 @@ if (settingsElements.saveSettingsBtn) {
 
 let autoReplies = [];
 
-// Auto Reply DOM elements
+// Auto Reply DOM elements - use getters to avoid null references
 const autoReplyElements = {
-    tableBody: document.getElementById('autoReplyTableBody'),
-    addBtn: document.getElementById('addAutoReplyBtn'),
-    modal: document.getElementById('autoReplyModal'),
-    closeModal: document.getElementById('closeAutoReplyModal'),
-    form: document.getElementById('autoReplyForm'),
-    modalTitle: document.getElementById('autoReplyModalTitle'),
-    id: document.getElementById('autoReplyId'),
-    name: document.getElementById('autoReplyName'),
-    keyword: document.getElementById('autoReplyKeyword'),
-    matchType: document.getElementById('autoReplyMatchType'),
-    response: document.getElementById('autoReplyResponse'),
-    priority: document.getElementById('autoReplyPriority'),
-    active: document.getElementById('autoReplyActive')
+    get tableBody() { return document.getElementById('autoReplyTableBody'); },
+    get addBtn() { return document.getElementById('addAutoReplyBtn'); },
+    get modal() { return document.getElementById('autoReplyModal'); },
+    get closeModal() { return document.getElementById('closeAutoReplyModal'); },
+    get form() { return document.getElementById('autoReplyForm'); },
+    get modalTitle() { return document.getElementById('autoReplyModalTitle'); },
+    get id() { return document.getElementById('autoReplyId'); },
+    get name() { return document.getElementById('autoReplyName'); },
+    get keyword() { return document.getElementById('autoReplyKeyword'); },
+    get matchType() { return document.getElementById('autoReplyMatchType'); },
+    get response() { return document.getElementById('autoReplyResponse'); },
+    get priority() { return document.getElementById('autoReplyPriority'); },
+    get active() { return document.getElementById('autoReplyActive'); }
 };
 
 // Load auto-reply rules
@@ -1511,19 +1521,429 @@ function closeAutoReplyModal() {
     autoReplyElements.modal.classList.remove('active');
 }
 
-// Auto-reply event listeners
-if (autoReplyElements.addBtn) {
-    autoReplyElements.addBtn.addEventListener('click', openAddAutoReplyModal);
+// Auto-reply event listeners - initialize after DOM is ready
+document.addEventListener('DOMContentLoaded', () => {
+    const addBtn = document.getElementById('addAutoReplyBtn');
+    const closeModal = document.getElementById('closeAutoReplyModal');
+    const form = document.getElementById('autoReplyForm');
+    const modal = document.getElementById('autoReplyModal');
+
+    if (addBtn) {
+        addBtn.addEventListener('click', openAddAutoReplyModal);
+    }
+    if (closeModal) {
+        closeModal.addEventListener('click', closeAutoReplyModal);
+    }
+    if (form) {
+        form.addEventListener('submit', saveAutoReply);
+    }
+    if (modal) {
+        const backdrop = modal.querySelector('.modal-backdrop');
+        if (backdrop) {
+            backdrop.addEventListener('click', closeAutoReplyModal);
+        }
+    }
+});
+
+// ========================================
+// Chatbot Flow Management
+// ========================================
+
+let chatFlows = [];
+
+// Chatbot Flow DOM elements - use getters
+const chatFlowElements = {
+    get tableBody() { return document.getElementById('chatFlowTableBody'); },
+    get addBtn() { return document.getElementById('addChatFlowBtn'); },
+    get modal() { return document.getElementById('chatFlowModal'); },
+    get closeModal() { return document.getElementById('closeChatFlowModal'); },
+    get form() { return document.getElementById('chatFlowForm'); },
+    get modalTitle() { return document.getElementById('chatFlowModalTitle'); },
+    get id() { return document.getElementById('chatFlowId'); },
+    get name() { return document.getElementById('chatFlowName'); },
+    get description() { return document.getElementById('chatFlowDescription'); },
+    get trigger() { return document.getElementById('chatFlowTrigger'); },
+    get matchType() { return document.getElementById('chatFlowMatchType'); },
+    get timeout() { return document.getElementById('chatFlowTimeout'); },
+    get active() { return document.getElementById('chatFlowActive'); }
+};
+
+// Load chatbot flows
+async function loadChatFlows() {
+    try {
+        const result = await api('/api/chatbot/flows');
+        if (result.success) {
+            chatFlows = result.flows;
+            renderChatFlows();
+        }
+    } catch (error) {
+        console.error('Failed to load chatbot flows:', error);
+    }
 }
-if (autoReplyElements.closeModal) {
-    autoReplyElements.closeModal.addEventListener('click', closeAutoReplyModal);
+
+// Render chatbot flow table
+function renderChatFlows() {
+    if (!chatFlowElements.tableBody) return;
+
+    if (chatFlows.length === 0) {
+        chatFlowElements.tableBody.innerHTML = `
+            <tr class="empty-row">
+                <td colspan="6">
+                    <div class="empty-state">
+                        <span class="empty-icon">🤖</span>
+                        <p>No chatbot flows yet</p>
+                        <small>Click "New Flow" to create your first chatbot</small>
+                    </div>
+                </td>
+            </tr>
+        `;
+        return;
+    }
+
+    chatFlowElements.tableBody.innerHTML = chatFlows.map(flow => `
+        <tr>
+            <td>
+                <span class="status-badge ${flow.isActive ? 'active' : 'inactive'}">
+                    ${flow.isActive ? '✓ Active' : '○ Inactive'}
+                </span>
+            </td>
+            <td>${escapeHtml(flow.name)}</td>
+            <td><span class="keyword-badge">${escapeHtml(flow.triggerKeyword)}</span></td>
+            <td><span class="match-type-badge">${flow.triggerMatchType || 'contains'}</span></td>
+            <td>${flow.sessionCount || 0}</td>
+            <td>
+                <div class="action-btns">
+                    <button onclick="editChatFlow('${flow._id}')" title="Edit">✏️</button>
+                    <button onclick="toggleChatFlow('${flow._id}')" title="${flow.isActive ? 'Deactivate' : 'Activate'}">
+                        ${flow.isActive ? '⏸️' : '▶️'}
+                    </button>
+                    <button onclick="deleteChatFlow('${flow._id}')" title="Delete">🗑️</button>
+                </div>
+            </td>
+        </tr>
+    `).join('');
 }
-if (autoReplyElements.form) {
-    autoReplyElements.form.addEventListener('submit', saveAutoReply);
+
+// Open add chatbot flow modal
+function openAddChatFlowModal() {
+    chatFlowElements.modalTitle.textContent = 'New Chatbot Flow';
+    chatFlowElements.id.value = '';
+    chatFlowElements.name.value = '';
+    chatFlowElements.description.value = '';
+    chatFlowElements.trigger.value = '';
+    chatFlowElements.matchType.value = 'contains';
+    chatFlowElements.timeout.value = '30';
+    chatFlowElements.active.checked = true;
+    chatFlowElements.modal.classList.add('active');
 }
-if (autoReplyElements.modal) {
-    autoReplyElements.modal.querySelector('.modal-backdrop').addEventListener('click', closeAutoReplyModal);
+
+// Edit chatbot flow
+async function editChatFlow(id) {
+    const flow = chatFlows.find(f => f._id === id);
+    if (!flow) return;
+
+    chatFlowElements.modalTitle.textContent = 'Edit Chatbot Flow';
+    chatFlowElements.id.value = flow._id;
+    chatFlowElements.name.value = flow.name;
+    chatFlowElements.description.value = flow.description || '';
+    chatFlowElements.trigger.value = flow.triggerKeyword;
+    chatFlowElements.matchType.value = flow.triggerMatchType || 'contains';
+    chatFlowElements.timeout.value = flow.sessionTimeout || 30;
+    chatFlowElements.active.checked = flow.isActive;
+    chatFlowElements.modal.classList.add('active');
 }
+
+// Save chatbot flow
+async function saveChatFlow(e) {
+    e.preventDefault();
+
+    const data = {
+        name: chatFlowElements.name.value,
+        description: chatFlowElements.description.value,
+        triggerKeyword: chatFlowElements.trigger.value,
+        triggerMatchType: chatFlowElements.matchType.value,
+        sessionTimeout: parseInt(chatFlowElements.timeout.value) || 30,
+        isActive: chatFlowElements.active.checked
+    };
+
+    const id = chatFlowElements.id.value;
+    const url = id ? `/api/chatbot/flows/${id}` : '/api/chatbot/flows';
+    const method = id ? 'PUT' : 'POST';
+
+    try {
+        const result = await api(url, { method, body: JSON.stringify(data) });
+        if (result.success) {
+            showToast(id ? 'Flow updated' : 'Flow created', 'success');
+            chatFlowElements.modal.classList.remove('active');
+            loadChatFlows();
+        } else {
+            showToast(result.message, 'error');
+        }
+    } catch (error) {
+        showToast('Failed to save flow', 'error');
+    }
+}
+
+// Toggle chatbot flow status
+async function toggleChatFlow(id) {
+    try {
+        const result = await api(`/api/chatbot/flows/${id}/toggle`, { method: 'POST' });
+        if (result.success) {
+            showToast(result.message, 'success');
+            loadChatFlows();
+        }
+    } catch (error) {
+        showToast('Failed to toggle flow', 'error');
+    }
+}
+
+// Delete chatbot flow
+async function deleteChatFlow(id) {
+    if (!confirm('Delete this chatbot flow?')) return;
+
+    try {
+        const result = await api(`/api/chatbot/flows/${id}`, { method: 'DELETE' });
+        if (result.success) {
+            showToast('Flow deleted', 'success');
+            loadChatFlows();
+        }
+    } catch (error) {
+        showToast('Failed to delete flow', 'error');
+    }
+}
+
+// Close chatbot flow modal
+function closeChatFlowModal() {
+    chatFlowElements.modal.classList.remove('active');
+}
+
+// Chatbot flow event listeners
+document.addEventListener('DOMContentLoaded', () => {
+    const addBtn = document.getElementById('addChatFlowBtn');
+    const closeModal = document.getElementById('closeChatFlowModal');
+    const form = document.getElementById('chatFlowForm');
+    const modal = document.getElementById('chatFlowModal');
+
+    if (addBtn) {
+        addBtn.addEventListener('click', openAddChatFlowModal);
+    }
+    if (closeModal) {
+        closeModal.addEventListener('click', closeChatFlowModal);
+    }
+    if (form) {
+        form.addEventListener('submit', saveChatFlow);
+    }
+    if (modal) {
+        const backdrop = modal.querySelector('.modal-backdrop');
+        if (backdrop) {
+            backdrop.addEventListener('click', closeChatFlowModal);
+        }
+    }
+});
+
+// ========================================
+// Scheduled Messages Management
+// ========================================
+
+let scheduledMessages = [];
+
+// Scheduled Message DOM elements
+const scheduledElements = {
+    get tableBody() { return document.getElementById('scheduledTableBody'); },
+    get addBtn() { return document.getElementById('addScheduledBtn'); },
+    get modal() { return document.getElementById('scheduledModal'); },
+    get closeModal() { return document.getElementById('closeScheduledModal'); },
+    get form() { return document.getElementById('scheduledForm'); },
+    get modalTitle() { return document.getElementById('scheduledModalTitle'); },
+    get id() { return document.getElementById('scheduledId'); },
+    get to() { return document.getElementById('scheduledTo'); },
+    get message() { return document.getElementById('scheduledMessage'); },
+    get type() { return document.getElementById('scheduledType'); },
+    get mediaGroup() { return document.getElementById('scheduledMediaGroup'); },
+    get mediaUrl() { return document.getElementById('scheduledMediaUrl'); },
+    get time() { return document.getElementById('scheduledTime'); },
+    get repeat() { return document.getElementById('scheduledRepeat'); }
+};
+
+// Load scheduled messages
+async function loadScheduledMessages() {
+    try {
+        const result = await api('/api/scheduled');
+        if (result.success) {
+            scheduledMessages = result.messages;
+            renderScheduledMessages();
+        }
+    } catch (error) {
+        console.error('Failed to load scheduled messages:', error);
+    }
+}
+
+// Render scheduled messages table
+function renderScheduledMessages() {
+    if (!scheduledElements.tableBody) return;
+
+    if (scheduledMessages.length === 0) {
+        scheduledElements.tableBody.innerHTML = `
+            <tr class="empty-row">
+                <td colspan="7">
+                    <div class="empty-state">
+                        <span class="empty-icon">📅</span>
+                        <p>No scheduled messages</p>
+                        <small>Click "Schedule Message" to create one</small>
+                    </div>
+                </td>
+            </tr>
+        `;
+        return;
+    }
+
+    scheduledElements.tableBody.innerHTML = scheduledMessages.map(msg => `
+        <tr>
+            <td>
+                <span class="status-badge ${msg.status}">
+                    ${msg.status}
+                </span>
+            </td>
+            <td>${msg.to}</td>
+            <td>${escapeHtml(msg.message).substring(0, 30)}${msg.message.length > 30 ? '...' : ''}</td>
+            <td>${msg.messageType}</td>
+            <td>${new Date(msg.scheduledAt).toLocaleString()}</td>
+            <td>${msg.repeat || 'None'}</td>
+            <td>
+                <div class="action-btns">
+                    ${msg.status === 'pending' ? `
+                        <button onclick="cancelScheduledMessage('${msg._id}')" title="Cancel">⏹️</button>
+                    ` : ''}
+                    <button onclick="deleteScheduledMessage('${msg._id}')" title="Delete">🗑️</button>
+                </div>
+            </td>
+        </tr>
+    `).join('');
+}
+
+// Open add scheduled message modal
+function openAddScheduledModal() {
+    scheduledElements.modalTitle.textContent = 'Schedule Message';
+    scheduledElements.id.value = '';
+    scheduledElements.to.value = '';
+    scheduledElements.message.value = '';
+    scheduledElements.type.value = 'text';
+    scheduledElements.mediaUrl.value = '';
+    scheduledElements.mediaGroup.classList.add('hidden');
+    scheduledElements.repeat.value = 'none';
+
+    // Default time: now + 5 mins
+    const now = new Date();
+    now.setMinutes(now.getMinutes() + 5);
+    now.setMinutes(now.getMinutes() - now.getTimezoneOffset()); // Adjust to local
+    scheduledElements.time.value = now.toISOString().slice(0, 16);
+
+    scheduledElements.modal.classList.add('active');
+}
+
+// Save scheduled message
+async function saveScheduledMessage(e) {
+    e.preventDefault();
+
+    const data = {
+        to: scheduledElements.to.value,
+        message: scheduledElements.message.value,
+        messageType: scheduledElements.type.value,
+        mediaUrl: scheduledElements.mediaUrl.value,
+        scheduledAt: scheduledElements.time.value,
+        repeat: scheduledElements.repeat.value,
+        sessionId: sessions[0]?.sessionId || 'default' // Use first session or default
+    };
+
+    if (!document.querySelector('.session-card')) {
+        showToast('Please create a WhatsApp session first', 'error');
+        return;
+    }
+
+    try {
+        const result = await api('/api/scheduled', { method: 'POST', body: JSON.stringify(data) });
+        if (result.success) {
+            showToast('Message scheduled', 'success');
+            scheduledElements.modal.classList.remove('active');
+            loadScheduledMessages();
+        } else {
+            showToast(result.message, 'error');
+        }
+    } catch (error) {
+        showToast('Failed to schedule message', 'error');
+    }
+}
+
+// Cancel scheduled message
+async function cancelScheduledMessage(id) {
+    if (!confirm('Cancel this scheduled message?')) return;
+
+    try {
+        const result = await api(`/api/scheduled/${id}/cancel`, { method: 'POST' });
+        if (result.success) {
+            showToast('Message cancelled', 'success');
+            loadScheduledMessages();
+        }
+    } catch (error) {
+        showToast('Failed to cancel message', 'error');
+    }
+}
+
+// Delete scheduled message
+async function deleteScheduledMessage(id) {
+    if (!confirm('Delete this scheduled message?')) return;
+
+    try {
+        const result = await api(`/api/scheduled/${id}`, { method: 'DELETE' });
+        if (result.success) {
+            showToast('Message deleted', 'success');
+            loadScheduledMessages();
+        }
+    } catch (error) {
+        showToast('Failed to delete message', 'error');
+    }
+}
+
+// Close scheduled modal
+function closeScheduledModal() {
+    scheduledElements.modal.classList.remove('active');
+}
+
+// Scheduled message event listeners
+document.addEventListener('DOMContentLoaded', () => {
+    const addBtn = document.getElementById('addScheduledBtn');
+    const closeModal = document.getElementById('closeScheduledModal');
+    const form = document.getElementById('scheduledForm');
+    const modal = document.getElementById('scheduledModal');
+    const typeSelect = document.getElementById('scheduledType');
+
+    if (addBtn) {
+        addBtn.addEventListener('click', openAddScheduledModal);
+    }
+    if (closeModal) {
+        closeModal.addEventListener('click', closeScheduledModal);
+    }
+    if (form) {
+        form.addEventListener('submit', saveScheduledMessage);
+    }
+    if (modal) {
+        const backdrop = modal.querySelector('.modal-backdrop');
+        if (backdrop) {
+            backdrop.addEventListener('click', closeScheduledModal);
+        }
+    }
+    if (typeSelect) {
+        typeSelect.addEventListener('change', () => {
+            const showMedia = ['image', 'document'].includes(typeSelect.value);
+            document.getElementById('scheduledMediaGroup').classList.toggle('hidden', !showMedia);
+        });
+    }
+});
+
+// Make functions globally available
+window.editChatFlow = editChatFlow;
+window.toggleChatFlow = toggleChatFlow;
+window.deleteChatFlow = deleteChatFlow;
 
 // Tab switching
 document.querySelectorAll('.tab-btn').forEach(btn => {

@@ -74,12 +74,21 @@ class MessageHandler {
 
     /**
      * Format phone number to WhatsApp JID
+     * Supports formats: +62xxx, 0xxx, 62xxx
      */
     formatJid(number) {
-        // Remove all non-numeric characters
-        let cleaned = number.replace(/\D/g, '');
+        // Remove all non-numeric characters except + at the start
+        let cleaned = number.trim();
 
-        // Add country code if not present (assuming Indonesian +62)
+        // Handle +62 format - remove the + sign
+        if (cleaned.startsWith('+')) {
+            cleaned = cleaned.substring(1);
+        }
+
+        // Remove all non-numeric characters
+        cleaned = cleaned.replace(/\D/g, '');
+
+        // Add country code if starting with 0 (Indonesian local format)
         if (cleaned.startsWith('0')) {
             cleaned = '62' + cleaned.substring(1);
         }
